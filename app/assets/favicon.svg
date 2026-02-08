@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97757"/>
+      <stop offset="100%" stop-color="#B5522F"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="48" height="48" rx="8" fill="url(#bg)"/>
+
+  <!-- Simplified sparkle for small size -->
+  <g transform="translate(24, 22)">
+    <rect x="-2.5" y="-11" width="5" height="22" rx="2.5" fill="#FEFAF6"/>
+    <rect x="-2.5" y="-11" width="5" height="22" rx="2.5" fill="#FEFAF6" transform="rotate(60)"/>
+    <rect x="-2.5" y="-11" width="5" height="22" rx="2.5" fill="#FEFAF6" transform="rotate(120)"/>
+    <circle cx="0" cy="0" r="4" fill="#FEFAF6"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+{
+  "host": "auto",
+  "port": 3100,
+  "tmuxSocketName": "claude-mobile",
+  "idleTimeoutMinutes": 480,
+  "maxSessions": 10,
+  "claudePath": "auto",
+  "sessionMetadataPath": "./data/sessions.json",
+  "logPath": "./data/server.log"
+}

@@ -1,13 +1,15 @@
-import { useState, useCallback, useRef, useLayoutEffect } from 'react';
+import { useState, useCallback, useRef, useLayoutEffect, useEffect } from 'react';
 import { View, Alert } from 'react-native';
 import { useLocalSearchParams, router, useNavigation } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import TerminalView from '@/components/dom/terminal-view';
 import { SpecialKeysBar } from '@/components/special-keys-bar';
+import { DictationOverlay } from '@/components/dictation-overlay';
 import { StatusIndicator } from '@/components/status-indicator';
 import { useServerUrl } from '@/hooks/use-server-url';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useAppState } from '@/hooks/use-app-state';
+import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
 import { useNotifications } from '@/contexts/notifications-context';
 import { colors } from '@/constants/theme';
 
@@ -21,7 +23,7 @@ export default function TerminalScreen() {
   const navigation = useNavigation();
   const keyboardHeight = useKeyboardHeight();
   const isActive = useAppState();
-  const { scheduleWaitingNotification } = useNotifications();
+  const { scheduleWaitingNotification, registerPushToken } = useNotifications();
 
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const [specialKeyInput, setSpecialKeyInput] = useState<{
@@ -34,6 +36,16 @@ export default function TerminalScreen() {
     seqRef.current++;
     setSpecialKeyInput({ data, seq: seqRef.current });
   }, []);
+
+  const { isListening, transcript, toggle: toggleMic, cancel: cancelMic } = useSpeechRecognition({
+    onResult: handleSendKey,
+  });
+
+  useEffect(() => {
+    if (serverUrl && id) {
+      registerPushToken(serverUrl, id);
+    }
+  }, [serverUrl, id, registerPushToken]);
 
   const handleConnectionChange = useCallback(async (status: string) => {
     setConnectionStatus(status);
@@ -80,7 +92,12 @@ export default function TerminalScreen() {
         />
       </View>
 
-      <SpecialKeysBar onSendKey={handleSendKey} />
+      <DictationOverlay isVisible={isListening} transcript={transcript} bottom={terminalBottom} onCancel={cancelMic} />
+      <SpecialKeysBar
+        onSendKey={handleSendKey}
+        onMicPress={toggleMic}
+        isMicActive={isListening}
+      />
     </View>
   );
 }

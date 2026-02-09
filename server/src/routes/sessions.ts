@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { SessionStore } from '../services/session-store';
 import { DirectoryBrowser } from '../services/directory-browser';
+import { IdleDetector } from '../services/idle-detector';
 import { CreateSessionRequest } from '../types/session';
 
 export function sessionsRouter(
   sessionStore: SessionStore,
-  directoryBrowser: DirectoryBrowser
+  directoryBrowser: DirectoryBrowser,
+  idleDetector: IdleDetector
 ): Router {
   const router = Router();
 
@@ -41,6 +43,7 @@ export function sessionsRouter(
 
     try {
       const session = sessionStore.create(body);
+      idleDetector.trackSession(session.id, session.tmuxSessionName);
       res.status(201).json(session);
     } catch (err: any) {
       res.status(400).json({ error: err.message });
@@ -49,6 +52,7 @@ export function sessionsRouter(
 
   // Delete session
   router.delete('/sessions/:id', (req, res) => {
+    idleDetector.untrackSession(req.params.id);
     const deleted = sessionStore.delete(req.params.id);
     if (!deleted) {
       res.status(404).json({ error: 'Session not found' });

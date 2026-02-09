@@ -1,12 +1,15 @@
 import { useState, useCallback } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { colors } from '@/constants/theme';
 
 interface Props {
   onSendKey: (data: string) => void;
+  onMicPress?: () => void;
+  isMicActive?: boolean;
 }
 
 interface KeyDef {
@@ -27,7 +30,7 @@ const keys: KeyDef[] = [
   { label: 'PgDn', getData: () => '\x1b[6~' },
 ];
 
-export function SpecialKeysBar({ onSendKey }: Props) {
+export function SpecialKeysBar({ onSendKey, onMicPress, isMicActive }: Props) {
   const [ctrlActive, setCtrlActive] = useState(false);
   const keyboardHeight = useKeyboardHeight();
   const insets = useSafeAreaInsets();
@@ -70,6 +73,34 @@ export function SpecialKeysBar({ onSendKey }: Props) {
         borderTopColor: colors.border,
       }}
     >
+      {onMicPress && (
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onMicPress();
+          }}
+          style={({ pressed }) => ({
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingVertical: 10,
+            marginHorizontal: 1,
+            borderRadius: 6,
+            borderCurve: 'continuous',
+            backgroundColor: isMicActive
+              ? colors.keyBackgroundActive
+              : pressed
+                ? colors.surfacePressed
+                : colors.keyBackground,
+          })}
+        >
+          <SymbolView
+            name="mic.fill"
+            tintColor={isMicActive ? '#ffffff' : colors.text}
+            size={14}
+          />
+        </Pressable>
+      )}
       {keys.map((key) => (
         <Pressable
           key={key.label}

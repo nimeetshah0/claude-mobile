@@ -60,7 +60,7 @@ export class PtyBridge {
     };
 
     this.connections.set(sessionId, conn);
-    this.idleDetector.trackSession(sessionId, tmuxSessionName);
+    this.idleDetector.markPtyAttached(sessionId);
 
     // PTY -> WebSocket
     ptyProcess.onData((data: string) => {
@@ -136,7 +136,7 @@ export class PtyBridge {
     if (!conn) return;
 
     conn.alive = false;
-    this.idleDetector.untrackSession(sessionId);
+    this.idleDetector.markPtyDetached(sessionId);
 
     try {
       conn.ptyProcess.kill();

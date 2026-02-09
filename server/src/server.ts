@@ -12,6 +12,9 @@ import { IdleDetector } from './services/idle-detector';
 import { healthRouter } from './routes/health';
 import { sessionsRouter } from './routes/sessions';
 import { directoriesRouter } from './routes/directories';
+import { pushRouter } from './routes/push';
+import { PushTokenStore } from './services/push-token-store';
+import { PushService } from './services/push-service';
 
 export function createServer(config: Config, logger: pino.Logger) {
   const app = express();
@@ -22,17 +25,29 @@ export function createServer(config: Config, logger: pino.Logger) {
   const sessionStore = new SessionStore(config, tmux, logger);
   const directoryBrowser = new DirectoryBrowser();
 
+  // Push notification services
+  const pushTokenStore = new PushTokenStore(logger);
+  const pushService = new PushService(logger);
+
   // Track active WebSocket connections per session for idle notifications
   const activeConnections = new Map<string, WebSocket>();
 
   const idleDetector = new IdleDetector(config, tmux, logger, (sessionId) => {
     const ws = activeConnections.get(sessionId);
     if (ws && ws.readyState === WebSocket.OPEN) {
+      // Client connected — send via WebSocket
       ws.send(JSON.stringify({
         type: 'waiting_for_input',
         sessionId,
         timestamp: Date.now(),
       }));
+    } else {
+      // Client disconnected — send push notification
+      const tokens = pushTokenStore.getTokens(sessionId);
+      if (tokens.length > 0) {
+        const session = sessionStore.get(sessionId);
+        pushService.sendWaitingNotification(tokens, sessionId, session?.name);
+      }
     }
   });
 
@@ -52,10 +67,18 @@ export function createServer(config: Config, logger: pino.Logger) {
 
   app.use(express.static(webDir, { maxAge: '1h' }));
 
+  // Track existing sessions for idle detection on startup
+  for (const session of sessionStore.list()) {
+    if (session.state === 'running') {
+      idleDetector.trackSession(session.id, session.tmuxSessionName);
+    }
+  }
+
   // API routes
   app.use('/api', healthRouter(config, tmux));
-  app.use('/api', sessionsRouter(sessionStore, directoryBrowser));
+  app.use('/api', sessionsRouter(sessionStore, directoryBrowser, idleDetector));
   app.use('/api', directoriesRouter(directoryBrowser));
+  app.use('/api', pushRouter(pushTokenStore));
 
   // SPA fallback — serve index.html for non-API, non-file routes
   app.get('*', (_req, res) => {

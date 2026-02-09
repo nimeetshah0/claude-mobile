@@ -1,0 +1,1 @@
+app/assets/models/*.bin filter=lfs diff=lfs merge=lfs -text

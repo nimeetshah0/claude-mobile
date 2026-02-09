@@ -24,6 +24,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         NSAllowsArbitraryLoads: true,
       },
       ITSAppUsesNonExemptEncryption: false,
+      NSMicrophoneUsageDescription:
+        'Microphone access is needed for voice dictation.',
     },
   },
   web: {
